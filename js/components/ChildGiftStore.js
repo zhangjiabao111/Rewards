@@ -1,8 +1,8 @@
 const ChildGiftStore = {
   template: `
     <div class="child-gift-store">
-      <h2>Gift Store</h2>
-      <div class="points-badge">&#11088; {{ points.balance }} points</div>
+      <h2>礼物商店</h2>
+      <div class="points-badge">&#11088; {{ points.balance }} 积分</div>
       <div class="gift-grid" v-if="activeGifts.length">
         <div v-for="gift in activeGifts" :key="gift.id" class="gift-card">
           <div class="gift-img-wrap">
@@ -14,12 +14,12 @@ const ChildGiftStore = {
             <div class="gift-cost">&#11088; {{ gift.pointsCost }}</div>
           </div>
           <button class="btn btn-redeem" @click="redeem(gift)" :disabled="points.balance < gift.pointsCost">
-            {{ points.balance >= gift.pointsCost ? 'Redeem' : 'Need ' + (gift.pointsCost - points.balance) + ' more' }}
+            {{ points.balance >= gift.pointsCost ? '兑换' : '还差 ' + (gift.pointsCost - points.balance) + ' 分' }}
           </button>
         </div>
       </div>
       <div v-else class="empty-state">
-        <p>&#127873; No gifts yet! Add some in the Wishlist tab.</p>
+        <p>&#127873; 还没有礼物哦！去心愿单添加吧。</p>
       </div>
       <div v-if="redeemMsg" class="redeem-msg" :class="redeemMsg.type">{{ redeemMsg.text }}</div>
     </div>
@@ -33,10 +33,10 @@ const ChildGiftStore = {
   },
   methods: {
     redeem(gift) {
-      if (!confirm(`Redeem "${gift.name}" for ${gift.pointsCost} points?`)) return;
+      if (!confirm(`确定要兑换"${gift.name}"吗？需要 ${gift.pointsCost} 积分`)) return;
       const result = Store.redeemGift(gift.id);
       if (result.success) {
-        this.redeemMsg = { type: 'success', text: `&#127881; "${gift.name}" redeemed! Ask your parent to get it for you.` };
+        this.redeemMsg = { type: 'success', text: `&#127881; "${gift.name}" 兑换成功！请让家长帮你购买。` };
       } else {
         this.redeemMsg = { type: 'error', text: result.reason };
       }

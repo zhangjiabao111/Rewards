@@ -2,26 +2,26 @@ const ChildHome = {
   template: `
     <div class="child-home">
       <div class="points-card">
-        <div class="points-label">My Points</div>
+        <div class="points-label">我的积分</div>
         <div class="points-value">{{ points.balance }}</div>
         <div class="points-star">&#11088;</div>
       </div>
       <div class="quick-actions">
         <button class="action-btn action-answer" @click="$emit('navigate', 'answer')">
           <span class="action-icon">&#128248;</span>
-          <span>Answer</span>
+          <span>答题</span>
         </button>
         <button class="action-btn action-store" @click="$emit('navigate', 'store')">
           <span class="action-icon">&#127873;</span>
-          <span>Gifts</span>
+          <span>礼物</span>
         </button>
         <button class="action-btn action-wish" @click="$emit('navigate', 'wishlist')">
           <span class="action-icon">&#11088;</span>
-          <span>Wishlist</span>
+          <span>心愿单</span>
         </button>
       </div>
       <div class="recent-section" v-if="recentHistory.length">
-        <h3>Recent Activity</h3>
+        <h3>最近动态</h3>
         <div class="recent-list">
           <div v-for="item in recentHistory" :key="item.id" class="recent-item" :class="item.type">
             <span class="recent-icon">{{ item.type === 'earn' ? '&#9989;' : item.type === 'deduct' ? '&#10060;' : '&#127873;' }}</span>
@@ -31,7 +31,7 @@ const ChildHome = {
         </div>
       </div>
       <div v-if="pendingCount > 0" class="pending-notice">
-        &#9203; {{ pendingCount }} answer(s) waiting for review
+        &#9203; {{ pendingCount }} 道答题等待批改
       </div>
     </div>
   `,

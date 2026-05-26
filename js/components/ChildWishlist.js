@@ -1,19 +1,19 @@
 const ChildWishlist = {
   template: `
     <div class="child-wishlist">
-      <h2>My Wishlist</h2>
+      <h2>我的心愿单</h2>
       <div class="wishlist-form">
-        <input v-model="name" class="input" placeholder="Gift name" maxlength="30" />
-        <input v-model.number="cost" class="input" type="number" min="1" placeholder="Points needed" />
+        <input v-model="name" class="input" placeholder="礼物名称" maxlength="30" />
+        <input v-model.number="cost" class="input" type="number" min="1" placeholder="所需积分" />
         <div class="upload-small" @click="triggerUpload">
           <img v-if="imagePreview" :src="imagePreview" class="upload-thumb" />
-          <span v-else>&#128247; Add Photo (optional)</span>
+          <span v-else>&#128247; 添加图片（可选）</span>
         </div>
-        <button class="btn btn-primary" @click="addGift" :disabled="!name || !cost">Add to Wishlist</button>
+        <button class="btn btn-primary" @click="addGift" :disabled="!name || !cost">添加到心愿单</button>
         <input type="file" ref="fileInput" accept="image/*" @change="onFile" style="display:none" />
       </div>
       <div class="wishlist-list" v-if="childGifts.length">
-        <h3>My Wishes</h3>
+        <h3>我的心愿</h3>
         <div v-for="gift in childGifts" :key="gift.id" class="wishlist-item">
           <div class="wishlist-img">
             <img v-if="gift.imageData" :src="gift.imageData" />
@@ -24,7 +24,7 @@ const ChildWishlist = {
             <span class="wishlist-cost">&#11088; {{ gift.pointsCost }}</span>
           </div>
           <span class="wishlist-status" :class="gift.active ? 'active' : 'inactive'">
-            {{ gift.active ? 'Available' : 'Pending Approval' }}
+            {{ gift.active ? '可兑换' : '待审批' }}
           </span>
         </div>
       </div>

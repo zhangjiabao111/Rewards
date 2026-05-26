@@ -1,18 +1,18 @@
 const ParentRecords = {
   template: `
     <div class="parent-records">
-      <h2>Points & Records</h2>
+      <h2>积分记录</h2>
       <div class="record-summary">
         <div class="summary-item">
-          <span class="summary-label">Current Balance</span>
+          <span class="summary-label">当前余额</span>
           <span class="summary-value">&#11088; {{ points.balance }}</span>
         </div>
         <div class="summary-item">
-          <span class="summary-label">Total Earned</span>
+          <span class="summary-label">累计获得</span>
           <span class="summary-value earned">+{{ totalEarned }}</span>
         </div>
         <div class="summary-item">
-          <span class="summary-label">Total Spent</span>
+          <span class="summary-label">累计消费</span>
           <span class="summary-value spent">-{{ totalSpent }}</span>
         </div>
       </div>
@@ -28,7 +28,7 @@ const ParentRecords = {
           </div>
           <span class="record-amount" :class="item.type">{{ item.amount > 0 ? '+' : '' }}{{ item.amount }}</span>
         </div>
-        <div v-if="!filteredHistory.length" class="empty-state">No records for this filter.</div>
+        <div v-if="!filteredHistory.length" class="empty-state">该分类暂无记录。</div>
       </div>
     </div>
   `,
@@ -36,10 +36,10 @@ const ParentRecords = {
     return {
       filter: 'all',
       filters: [
-        { key: 'all', label: 'All' },
-        { key: 'earn', label: 'Earned' },
-        { key: 'deduct', label: 'Deducted' },
-        { key: 'redeem', label: 'Redeemed' }
+        { key: 'all', label: '全部' },
+        { key: 'earn', label: '获得' },
+        { key: 'deduct', label: '扣除' },
+        { key: 'redeem', label: '兑换' }
       ]
     };
   },

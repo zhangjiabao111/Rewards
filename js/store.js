@@ -1,10 +1,11 @@
 const Store = {
   state: Vue.reactive({
-    config: { parentPinHash: null, currentRole: 'child', initialized: false },
+    config: { accounts: [], currentRole: null, currentUser: null, initialized: false },
     points: { balance: 0, history: [] },
     submissions: [],
     gifts: [],
-    redemptions: []
+    redemptions: [],
+    papers: []
   }),
 
   init() {
@@ -13,6 +14,7 @@ const Store = {
     this.load('reward_submissions', 'submissions');
     this.load('reward_gifts', 'gifts');
     this.load('reward_redemptions', 'redemptions');
+    this.load('reward_papers', 'papers');
   },
 
   load(key, field) {
@@ -36,7 +38,7 @@ const Store = {
       localStorage.setItem(key, JSON.stringify(this.state[field]));
     } catch (e) {
       console.error(`Storage save failed for ${key}:`, e);
-      alert('Storage is full. Please go to Settings to clean up old data.');
+      alert('存储空间已满，请前往设置清理旧数据。');
     }
   },
 
@@ -45,25 +47,55 @@ const Store = {
   saveSubmissions() { this.save('reward_submissions', 'submissions'); },
   saveGifts() { this.save('reward_gifts', 'gifts'); },
   saveRedemptions() { this.save('reward_redemptions', 'redemptions'); },
+  savePapers() { this.save('reward_papers', 'papers'); },
 
-  // --- Config actions ---
-  async setPin(pin) {
-    const hash = await this.hashPin(pin);
-    this.state.config.parentPinHash = hash;
-    this.state.config.initialized = true;
+  // --- 账号系统 ---
+  async hashPassword(password) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(password + '_reward_app_salt');
+    const buffer = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+  },
+
+  async register(username, password, role) {
+    const existing = this.state.config.accounts.find(a => a.username === username);
+    if (existing) return { success: false, reason: '用户名已存在' };
+    const passwordHash = await this.hashPassword(password);
+    this.state.config.accounts.push({ username, passwordHash, role });
+    const hasParent = this.state.config.accounts.some(a => a.role === 'parent');
+    const hasChild = this.state.config.accounts.some(a => a.role === 'child');
+    if (hasParent && hasChild) {
+      this.state.config.initialized = true;
+    }
+    this.saveConfig();
+    return { success: true };
+  },
+
+  async login(username, password) {
+    const account = this.state.config.accounts.find(a => a.username === username);
+    if (!account) return { success: false, reason: '用户名不存在' };
+    const hash = await this.hashPassword(password);
+    if (hash !== account.passwordHash) return { success: false, reason: '密码错误' };
+    this.state.config.currentRole = account.role;
+    this.state.config.currentUser = account.username;
+    this.saveConfig();
+    return { success: true, role: account.role };
+  },
+
+  logout() {
+    this.state.config.currentRole = null;
+    this.state.config.currentUser = null;
     this.saveConfig();
   },
 
-  async verifyPin(pin) {
-    const hash = await this.hashPin(pin);
-    return hash === this.state.config.parentPinHash;
-  },
-
-  async hashPin(pin) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(pin + '_reward_app_salt');
-    const buffer = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+  async changePassword(username, oldPassword, newPassword) {
+    const account = this.state.config.accounts.find(a => a.username === username);
+    if (!account) return { success: false, reason: '账号不存在' };
+    const oldHash = await this.hashPassword(oldPassword);
+    if (oldHash !== account.passwordHash) return { success: false, reason: '旧密码错误' };
+    account.passwordHash = await this.hashPassword(newPassword);
+    this.saveConfig();
+    return { success: true };
   },
 
   switchRole(role) {
@@ -71,7 +103,7 @@ const Store = {
     this.saveConfig();
   },
 
-  // --- Submission actions ---
+  // --- 答题提交 ---
   submitAnswer(imageData, thumbnailData) {
     const submission = {
       id: 'sub_' + Date.now(),
@@ -104,7 +136,7 @@ const Store = {
       id: 'evt_' + Date.now(),
       type: approved ? 'earn' : 'deduct',
       amount: actualDelta,
-      reason: approved ? 'Answer approved' : 'Answer rejected',
+      reason: approved ? '答题正确' : '答题错误',
       submissionId,
       timestamp: new Date().toISOString()
     });
@@ -112,7 +144,7 @@ const Store = {
     return true;
   },
 
-  // --- Gift actions ---
+  // --- 礼物管理 ---
   addGift(name, pointsCost, imageData, addedBy) {
     const gift = {
       id: 'gift_' + Date.now(),
@@ -144,12 +176,12 @@ const Store = {
     }
   },
 
-  // --- Redemption actions ---
+  // --- 兑换 ---
   redeemGift(giftId) {
     const gift = this.state.gifts.find(g => g.id === giftId && g.active);
-    if (!gift) return { success: false, reason: 'Gift not found' };
+    if (!gift) return { success: false, reason: '礼物不存在' };
     if (this.state.points.balance < gift.pointsCost) {
-      return { success: false, reason: 'Insufficient points' };
+      return { success: false, reason: '积分不足' };
     }
 
     this.state.points.balance -= gift.pointsCost;
@@ -157,7 +189,7 @@ const Store = {
       id: 'evt_' + Date.now(),
       type: 'redeem',
       amount: -gift.pointsCost,
-      reason: `Redeemed: ${gift.name}`,
+      reason: `兑换：${gift.name}`,
       giftId,
       timestamp: new Date().toISOString()
     });
@@ -187,7 +219,30 @@ const Store = {
     }
   },
 
-  // --- Computed helpers ---
+  // --- 试卷管理 ---
+  addPaper(name, fileData, fileType, thumbnailData) {
+    const paper = {
+      id: 'paper_' + Date.now(),
+      name,
+      fileData,
+      fileType,
+      thumbnailData: thumbnailData || null,
+      uploadedAt: new Date().toISOString()
+    };
+    this.state.papers.unshift(paper);
+    this.savePapers();
+    return paper;
+  },
+
+  removePaper(paperId) {
+    const idx = this.state.papers.findIndex(p => p.id === paperId);
+    if (idx !== -1) {
+      this.state.papers.splice(idx, 1);
+      this.savePapers();
+    }
+  },
+
+  // --- 计算属性 ---
   get pendingSubmissions() {
     return this.state.submissions.filter(s => s.status === 'pending');
   },
@@ -200,7 +255,7 @@ const Store = {
     return this.state.gifts.filter(g => g.active);
   },
 
-  // --- Storage management ---
+  // --- 存储管理 ---
   getStorageUsage() {
     let total = 0;
     for (let i = 0; i < localStorage.length; i++) {
@@ -228,11 +283,12 @@ const Store = {
 
   exportData() {
     return JSON.stringify({
-      config: { ...this.state.config, parentPinHash: undefined },
+      config: { ...this.state.config, accounts: this.state.config.accounts.map(a => ({ username: a.username, role: a.role })) },
       points: this.state.points,
       submissions: this.state.submissions.map(s => ({ ...s, imageData: undefined, thumbnailData: undefined })),
       gifts: this.state.gifts,
-      redemptions: this.state.redemptions
+      redemptions: this.state.redemptions,
+      papers: this.state.papers.map(p => ({ ...p, fileData: undefined, thumbnailData: undefined }))
     }, null, 2);
   },
 
@@ -242,6 +298,7 @@ const Store = {
     localStorage.removeItem('reward_submissions');
     localStorage.removeItem('reward_gifts');
     localStorage.removeItem('reward_redemptions');
+    localStorage.removeItem('reward_papers');
     location.reload();
   }
 };
